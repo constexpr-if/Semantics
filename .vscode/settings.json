@@ -1,0 +1,17 @@
+{
+    "nixEnvSelector.nixFile": "${workspaceFolder}/flake.nix",
+    "nixEnvSelector.useFlakes": true,
+    "nixEnvSelector.flakeShell": "default",
+    "editor.tabSize": 2,
+    "latex-input.mappings": [
+        "default-mappings.json",
+        {
+            "exts": "⇑",
+            "F": "𝔽",
+            "btr": "▹ᵦ",
+            "btrs": "▹ᵦ*",
+            "par": "∥▹",
+            "pars": "∥▹*"
+        }
+    ]
+}

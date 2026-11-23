@@ -1,0 +1,5 @@
+_build
+.direnv
+result
+.lia.cache
+.nia.cache
