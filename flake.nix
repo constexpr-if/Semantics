@@ -22,6 +22,7 @@
             src = self;
             propagatedBuildInputs = with coqPackages; [
               stdlib
+              paco
             ];
             useDune = true;
           };

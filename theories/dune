@@ -3,4 +3,4 @@
 (rocq.theory
  (name Semantics)
  (package semantics)
- (theories Stdlib))
+ (theories Stdlib Paco))
