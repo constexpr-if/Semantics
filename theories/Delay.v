@@ -383,3 +383,19 @@ Proof.
   intros [Hl Hr]. rewrite <- Hl, <- Hr.
   apply kdelay_eta.
 Qed.
+
+Theorem iter_fixedpoint {A B} (f : KDelay.t A (A + B)) :
+  iter f ≈^ f >>> case_ (iter f) id_.
+Proof. Admitted.
+
+Theorem iter_natural {A B C} (f : KDelay.t A (A + B)) (g : KDelay.t B C) :
+  iter f >>> g ≈^ iter (f >>> case_ inl_ (g >>> inr_)).
+Proof. Admitted.
+
+Theorem iter_dinatural {A B C} (f : KDelay.t A (B + C)) (g : KDelay.t B (A + C)) :
+  iter (f >>> case_ g inr_) ≈^ f >>> case_ (iter (g >>> case_ f inr_)) id_.
+Proof. Admitted.
+
+Theorem iter_codiagonal {A B} (f : KDelay.t A (A + (A + B))) :
+  iter (iter f) ≈^ iter (f >>> case_ inl_ id_).
+Proof. Admitted.
