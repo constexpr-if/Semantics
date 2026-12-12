@@ -104,6 +104,27 @@ Proof.
   - assumption.
 Qed.
 
+Theorem delay_eq_inv {A} {d1 d2 : Delay.t A} :
+  d1 ≅ d2 →
+  match observe d1, observe d2 with
+  | retF a, retF b => a = b
+  | tauF d1', tauF d2' => d1' ≅ d2'
+  | _, _ => False
+  end.
+Proof.
+  intros H. punfold H. inversion_clear H.
+  - reflexivity.
+  - pclearbot. assumption.
+Qed.
+
+Theorem delay_eq_ret_inv {A} {a1 a2 : A} :
+  ret a1 ≅ ret a2 → a1 = a2.
+Proof. intros H%delay_eq_inv. assumption. Qed.
+
+Theorem delay_eq_dLater_inv {A} {d1 d2 : Delay.t A} :
+  tau d1 ≅ tau d2 → d1 ≅ d2.
+Proof. intros H%delay_eq_inv. assumption. Qed.
+
 Program Instance delay_eq_Equivalence {A} :
   Equivalence (@eq A).
 Next Obligation.
@@ -228,6 +249,31 @@ Proof.
   - constructor; apply IHeutt_gen; reflexivity.
   - exact H.
 Qed.
+
+Theorem delay_eutt_inv {A} {d1 d2 : Delay.t A} :
+  d1 ≈ d2 →
+  match observe d1, observe d2 with
+  | retF a1, retF a2 => a1 = a2
+  | retF a1, tauF d2' => ret a1 ≈ d2'
+  | tauF d1', retF a2 => d1' ≈ ret a2
+  | tauF d1', tauF d2' => d1' ≈ d2'
+  end.
+Proof.
+  intros. punfold H. unfold eutt_gen_ in H.
+  destruct (observe d1) as [a1|d1'], (observe d2) as [a2|d2'].
+  - inversion_clear H. reflexivity.
+  - pfold. apply delay_eutt_gen_r_inv. assumption.
+  - pfold. apply delay_eutt_gen_l_inv. assumption.
+  - pfold. apply delay_eutt_gen_r_inv, delay_eutt_gen_l_inv. assumption.
+Qed.
+
+Theorem delay_eutt_ret_inv {A} {a1 a2 : A} :
+  ret a1 ≈ ret a2 → a1 = a2.
+Proof. now intros H%delay_eutt_inv. Qed.
+
+Theorem delay_eutt_dLater_inv {A} {d1 d2 : Delay.t A} :
+  tau d1 ≈ tau d2 → d1 ≈ d2.
+Proof. now intros H%delay_eutt_inv. Qed.
 
 #[local]
 Instance delay_eutt_Reflexive {A} :
