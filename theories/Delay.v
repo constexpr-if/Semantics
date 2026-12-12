@@ -528,6 +528,15 @@ Proof.
   apply kdelay_eta.
 Qed.
 
+Theorem iter_unfold {A B} {f : A → Delay.t (A + B)} {a : A} :
+  iter f a
+  =
+  (f a) >>= (λ fa, match fa with
+  | inl a => tau (iter f a)
+  | inr b => ret b
+  end).
+Proof. apply delay_observe_inj. reflexivity. Qed.
+
 Theorem iter_fixedpoint {A B} (f : KDelay.t A (A + B)) :
   iter f ≈^ f >>> case_ (iter f) id_.
 Proof. Admitted.
