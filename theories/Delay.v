@@ -78,6 +78,14 @@ Infix "≈" := eutt (at level 70, no associativity).
 Notation "d >>= f" := (bind f d)
   (at level 58, left associativity) : delay_scope.
 
+Theorem delay_observe_inj {A} {d1 d2 : Delay.t A} :
+  observe d1 = observe d2 → d1 = d2.
+Proof.
+  intros. destruct d1 as [[a1|d1]], d2 as [[a2|d2]].
+  2-3: discriminate.
+  all: now injection H as ->.
+Qed.
+
 Theorem delay_eq_gen_mon {A} (r r' : Delay.t A → Delay.t A → Prop) {o1 o2} :
   (∀ d1 d2, r d1 d2 → r' d1 d2) →
   Delay.eq_gen r o1 o2 → Delay.eq_gen r' o1 o2.
@@ -146,6 +154,18 @@ Qed. Next Obligation.
   right. pclearbot. now apply CIH with d2.
 Qed.
 
+Theorem delay_eq_gen_observe {A} {d1 d2 : Delay.t A} :
+  Delay.eq_gen (upaco2 Delay.eq_gen_ bot2) (tauF d1) (tauF d2) →
+  Delay.eq_gen (upaco2 Delay.eq_gen_ bot2) (observe d1) (observe d2).
+Proof.
+  intros H.
+  remember (tauF d1) as o1 eqn:E1;
+  remember (tauF d2) as o2 eqn:E2.
+  induction H.
+  - discriminate.
+  - pclearbot. injection E1 as ->; injection E2 as ->. punfold H.
+Qed.
+
 Theorem delay_fmap_eq_Proper {A B} {f : A → B} :
   Proper (eq ==> eq) (fmap f).
 Proof.
@@ -170,6 +190,24 @@ Proof.
   - constructor.
   - constructor; now right.
 Qed.
+
+Theorem observe_fmap {A B} (f : A → B) (d : Delay.t A) :
+  observe (Delay.fmap f d)
+  =
+  match observe d with
+  | retF a => retF (f a)
+  | tauF d' => tauF (Delay.fmap f d')
+  end.
+Proof. destruct d as [[a|d]]; reflexivity. Qed.
+
+Theorem delay_observe_bind {A B} (f : A → Delay.t B) (d : Delay.t A) :
+  observe (bind f d)
+  =
+  match observe d with
+  | retF a => observe (f a)
+  | tauF d' => tauF (bind f d')
+  end.
+Proof. destruct d as [[a|d]]; reflexivity. Qed.
 
 Theorem delay_bind_delay_eq_Proper {A B} {f : A → t B} :
   Proper (eq ==> eq) (bind f).
