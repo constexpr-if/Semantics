@@ -78,6 +78,15 @@ Infix "≈" := eutt (at level 70, no associativity).
 Notation "d >>= f" := (bind f d)
   (at level 58, left associativity) : delay_scope.
 
+Theorem delay_eq_gen_mon {A} (r r' : Delay.t A → Delay.t A → Prop) {o1 o2} :
+  (∀ d1 d2, r d1 d2 → r' d1 d2) →
+  Delay.eq_gen r o1 o2 → Delay.eq_gen r' o1 o2.
+Proof.
+  intros LE IN. induction IN.
+  - constructor.
+  - constructor. eauto.
+Qed.
+
 Theorem delay_eq_gen__mon {A} :
   monotone2 (@eq_gen_ A).
 Proof.
@@ -86,6 +95,14 @@ Proof.
   constructor; auto.
 Qed.
 Hint Resolve delay_eq_gen__mon : paco.
+
+Theorem delay_eq_gen_mon_bot {A} {r : Delay.t A → Delay.t A → Prop} {o1 o2} :
+  Delay.eq_gen bot2 o1 o2 → Delay.eq_gen r o1 o2.
+Proof.
+  intros. apply delay_eq_gen_mon with bot2.
+  - contradiction.
+  - assumption.
+Qed.
 
 Program Instance delay_eq_Equivalence {A} :
   Equivalence (@eq A).
@@ -165,6 +182,17 @@ Proof. revert g f d; pcofix CIH; intros g f [[a|d]].
     assert (bind g (f a) ≅ bind g (f a)) by reflexivity.
     punfold H.
   - pfold. constructor. right. apply CIH.
+Qed.
+
+Theorem delay_eutt_gen_mon {A} (r r' : Delay.t A → Delay.t A → Prop) {o1 o2} :
+  (∀ d1 d2, r d1 d2 → r' d1 d2) →
+  Delay.eutt_gen r o1 o2 → Delay.eutt_gen r' o1 o2.
+Proof.
+  intros LE IN. induction IN.
+  - constructor.
+  - constructor. eauto.
+  - constructor. assumption.
+  - constructor. assumption.
 Qed.
 
 Theorem delay_eutt_gen__mon {A} :
