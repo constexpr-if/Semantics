@@ -2,6 +2,8 @@ From Stdlib Require Import
   Utf8 Equivalence Morphisms.
 From Paco Require Import
   paco.
+From Semantics Require Import
+  DoNotation.
 
 Module Delay.
   Variant F (X : Type → Type) (A : Type) : Type :=
@@ -77,6 +79,8 @@ Infix "≅" := eq (at level 70, no associativity).
 Infix "≈" := eutt (at level 70, no associativity).
 Notation "d >>= f" := (bind f d)
   (at level 58, left associativity) : delay_scope.
+Notation "';' x '<-' e B" := (e >>= (λ x, B))
+  (in custom do_block) : delay_scope.
 
 Theorem delay_observe_inj {A} {d1 d2 : Delay.t A} :
   observe d1 = observe d2 → d1 = d2.
