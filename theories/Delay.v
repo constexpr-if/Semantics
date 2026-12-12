@@ -68,8 +68,15 @@ Module Delay.
 End Delay.
 Import Delay.
 
+Declare Scope delay_scope.
+Delimit Scope delay_scope with delay.
+Bind Scope delay_scope with Delay.t.
+Local Open Scope delay_scope.
+
 Infix "≅" := eq (at level 70, no associativity).
 Infix "≈" := eutt (at level 70, no associativity).
+Notation "d >>= f" := (bind f d)
+  (at level 58, left associativity) : delay_scope.
 
 Theorem delay_eq_gen__mon {A} :
   monotone2 (@eq_gen_ A).
@@ -265,4 +272,114 @@ Proof.
   punfold Hd; unfold eq_gen_ in Hd; cbn in Hd. destruct Hd.
   - pfold. constructor.
   - pclearbot. pfold. constructor. right. apply CIH, H.
+Qed.
+
+Module KDelay.
+  Definition t (A B : Type) : Type :=
+    A → Delay.t B.
+  Definition eq {A B} : t A B → t A B → Prop :=
+    λ h1 h2, ∀ a, h1 a ≈ h2 a.
+  Definition id_ {A} : t A A := λ a, ret a.
+  Definition cat {A B C} (h : t A B) (k : t B C) : t A C :=
+    λ a, h a >>= k.
+  Definition case_ {A B C} (h : t A C) (k : t B C) : t (A + B) C :=
+    λ x, match x with
+    | inl a => h a
+    | inr b => k b
+    end.
+  Definition inl_ {A B} : t A (A + B) :=
+    λ a, id_ (inl a).
+  Definition inr_ {A B} : t B (A + B) :=
+    λ b, id_ (inr b).
+  Definition pure {A B} (f : A → B) : t A B :=
+    λ a, id_ (f a).
+
+End KDelay.
+Import KDelay.
+
+Infix "≈^" := KDelay.eq (at level 70, no associativity) : delay_scope.
+
+Infix ">>>" := KDelay.cat (at level 50, left associativity) : delay_scope.
+
+Local Instance kdelay_eq_Reflexive {A B} :
+  Reflexive (@KDelay.eq A B).
+Proof. now intros ? ?. Qed.
+
+Local Instance kdelay_eq_Symmetric {A B} :
+  Symmetric (@KDelay.eq A B).
+Proof. intros h k H a. symmetry. eauto. Qed.
+
+Local Instance kdelay_eq_Transitive {A B} :
+  Transitive (@KDelay.eq A B).
+Proof.
+  intros h1 h2 h3 H12 H23 a.
+  transitivity (h2 a); eauto.
+Qed.
+
+Program Instance kdelay_Equivalence {A B} :
+  Equivalence (@KDelay.eq A B).
+
+Theorem kdelay_cat_id_l {A B} (f : KDelay.t A B) :
+  (id_ >>> f) ≈^ f.
+Proof.
+  intros a. unfold cat, id_.
+  now rewrite delay_bind_l.
+Qed.
+
+Theorem kdelay_cat_id_r {A B} (f : KDelay.t A B) :
+  (f >>> id_) ≈^ f.
+Proof.
+  intros a. unfold cat, id_.
+  now rewrite delay_bind_r.
+Qed.
+
+Theorem kdelay_cat_assoc {A B C D}
+    (f : KDelay.t A B) (g : KDelay.t B C) (h : KDelay.t C D) :
+  f >>> g >>> h ≈^ f >>> (g >>> h).
+Proof.
+  intros a. unfold cat.
+  now rewrite delay_bind_assoc.
+Qed.
+
+Theorem kdelay_pure_cat_compose {A B C} (f : A → B) (g : B → C) :
+  pure f >>> pure g ≈^ pure (g ∘ f).
+Proof.
+  intros a. pfold. constructor.
+Qed.
+
+Theorem kdelay_inl_beta {A B C} (h : KDelay.t A C) (k : KDelay.t B C) :
+  inl_ >>> case_ h k ≈^ h.
+Proof.
+  intros a. unfold cat, inl_, id_.
+  now rewrite delay_bind_l.
+Qed.
+
+Theorem kdelay_inr_beta {A B C} (h : KDelay.t A C) (k : KDelay.t B C) :
+  inr_ >>> case_ h k ≈^ k.
+Proof.
+  intros a. unfold cat, inr_, id_.
+  now rewrite delay_bind_l.
+Qed.
+
+Instance kdelay_case_Proper {A B C} :
+  Proper (KDelay.eq ==> KDelay.eq ==> KDelay.eq) (@case_ A B C).
+Proof.
+  intros h1 h2 Hh k1 k2 Hk [a|b]; cbn.
+  - apply Hh.
+  - apply Hk.
+Qed.
+
+Theorem kdelay_eta {A B C} (f : KDelay.t (A + B) C) :
+  f ≈^ case_ (inl_ >>> f) (inr_ >>> f).
+Proof.
+  intros [a|b]; cbn; unfold cat, inl_, inr_, id_.
+  all: now rewrite delay_bind_l.
+Qed.
+
+Theorem kdelay_case_unique {A B C}
+    (f : KDelay.t (A + B) C) (h : KDelay.t A C) (k : KDelay.t B C) :
+  (inl_ >>> f ≈^ h) ∧ (inr_ >>> f ≈^ k) → f ≈^ case_ h k.
+Proof.
+  intros [Hl Hr]. rewrite <- Hl, <- Hr.
+  apply kdelay_eta.
 Qed.
