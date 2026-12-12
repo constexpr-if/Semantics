@@ -322,6 +322,17 @@ Proof.
   - constructor. now right.
 Qed.
 
+Theorem delay_eutt_gen_symmetry {A} {r r' : Delay.t A → Delay.t A → Prop} o1 o2 :
+  (∀ d1 d2, r d1 d2 → r' d2 d1) →
+  Delay.eutt_gen r o1 o2 → Delay.eutt_gen r' o2 o1.
+Proof.
+  intros Hr H. induction H.
+  - constructor.
+  - constructor. eauto.
+  - constructor. assumption.
+  - constructor. assumption.
+Qed.
+
 #[local]
 Instance delay_eutt_Symmetric {A} :
   Symmetric (@eutt A).
@@ -375,6 +386,13 @@ Qed.
 
 Program Instance delay_eutt_Equivalence {A} :
   Equivalence (@eutt A).
+
+Theorem delay_eutt_dLater {A} (d : Delay.t A) :
+  tau d ≈ d.
+Proof.
+  pfold. constructor.
+  pose proof (delay_eutt_Reflexive d). punfold H.
+Qed.
 
 Instance delay_eutt_delay_eq_subrelation {A} :
   subrelation (@eq A) (@eutt A).
