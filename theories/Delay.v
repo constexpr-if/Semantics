@@ -404,6 +404,20 @@ Proof.
   - pclearbot. pfold. constructor. right. apply CIH, H.
 Qed.
 
+Instance delay_fmap_eutt_Proper {A B} :
+  Proper (pointwise_relation _ Logic.eq ==> Delay.eutt ==> Delay.eutt) (@Delay.fmap A B).
+Proof. pcofix CIH.
+  intros f1 f2 Hf [[a1|d1]] [[a2|d2]] Hd%delay_eutt_inv; cbn in *.
+  all: pfold; unfold eutt_gen_; cbn.
+  - subst. rewrite Hf. constructor.
+  - rewrite Hf. constructor. rewrite observe_fmap.
+    destruct d2 as [[a2|d2]]; cbn.
+    + apply delay_eutt_ret_inv in Hd. subst. constructor.
+    + admit.
+  - admit.
+  - admit.
+Admitted.
+
 Module KDelay.
   Definition t (A B : Type) : Type :=
     A → Delay.t B.
