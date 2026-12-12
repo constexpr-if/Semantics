@@ -11,7 +11,12 @@
             "btr": "▹ᵦ",
             "btrs": "▹ᵦ*",
             "par": "∥▹",
-            "pars": "∥▹*"
+            "pars": "∥▹*",
+            "cbv": "▹ᵥ",
+            "cbvs": "▹ᵥ*",
+            "bigstep": "⇓",
         }
-    ]
+    ],
+    "vsrocq.completion.enable": false,
+    "vsrocq-language-server.trace.server": "off"
 }
