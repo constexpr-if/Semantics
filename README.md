@@ -38,6 +38,7 @@ dune build
 
 ## 마일스톤
 - [x] 베타 축약의 합류성 증명 (`beta_confluence`)
+- [x] Delay의 모나드 법칙 증명
 - [ ] Delay 모나드의 Elgot iteration 법칙 4가지
 - [ ] Coinductive한 CBV 평가기 정의 및 정확성 증명 (`cbv_eval_spec`)
 
