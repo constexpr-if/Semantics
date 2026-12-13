@@ -43,23 +43,20 @@ Notation "e1 e2" := (tmApp e1 e2)
 
 Local Generalizable Variable m n o.
 
-Definition ren := `(Fin m → Fin n).
-Definition sub := `(Fin m → term n).
-
-Definition ext `(ρ : ren m n) : ren (S m) (S n) :=
+Definition ext `(ρ : Fin m → Fin n) : Fin (S m) → Fin (S n) :=
   λ x, match x with
   | incZ => incZ
   | incS x' => incS (ρ x')
   end.
 
-Fixpoint rename `(ρ : ren m n) (e : term m) : term n :=
+Fixpoint rename `(ρ : Fin m → Fin n) (e : term m) : term n :=
   match e with
   | ⟨#x⟩ => ⟨#(ρ x)⟩
   | ⟨λ# e'⟩ => ⟨λ# $(rename (ext ρ) e')⟩
   | ⟨e1 e2⟩ => ⟨$(rename ρ e1) $(rename ρ e2)⟩
   end.
 
-Definition exts `(σ : sub m n) : sub (S m) (S n) :=
+Definition exts `(σ : Fin m → term n) : Fin (S m) → term (S n) :=
   λ x, match x with
   | incZ => ⟨#incZ⟩
   | incS x' => rename (n := S n) incS (σ x')
@@ -69,7 +66,7 @@ Notation "⇑ σ" := (exts σ)
 
 Reserved Notation "e [ σ ]"
   (in custom term at level 1, σ constr, left associativity).
-Fixpoint subst `(σ : sub m n) (e : term m) : term n :=
+Fixpoint subst `(σ : Fin m → term n) (e : term m) : term n :=
   match e with
   | ⟨#x⟩ => σ x
   | ⟨λ# e'⟩ => ⟨λ# e'[⇑σ]⟩
@@ -77,7 +74,7 @@ Fixpoint subst `(σ : sub m n) (e : term m) : term n :=
   end
 where "e [ σ ]" := (subst σ e) (in custom term) : term_scope.
 
-Theorem rename_ext {m n} (ρ1 ρ2 : ren m n) :
+Theorem rename_ext {m n} (ρ1 ρ2 : Fin m → Fin n) :
   (∀ x, ρ1 x = ρ2 x) → ∀ e, rename ρ1 e = rename ρ2 e.
 Proof.
   intros Hρeq e; revert n ρ1 ρ2 Hρeq.
@@ -98,7 +95,7 @@ Proof.
   - now f_equal.
 Qed.
 
-Theorem rename_rename {m n o} (ρ2 : ren n o) (ρ1 : ren m n) :
+Theorem rename_rename {m n o} (ρ2 : Fin n → Fin o) (ρ1 : Fin m → Fin n) :
   ∀ e, rename ρ2 (rename ρ1 e) = rename (ρ2 ∘ ρ1) e.
 Proof.
   intros e; revert n o ρ2 ρ1. induction e as [m|m|m]; intros; cbn.
@@ -108,7 +105,7 @@ Proof.
   - now f_equal.
 Qed.
 
-Theorem subst_ext {m n} (σ1 σ2 : sub m n) :
+Theorem subst_ext {m n} (σ1 σ2 : Fin m → term n) :
   (∀ x, σ1 x = σ2 x) → ∀ e, ⟨e[σ1]⟩ = ⟨e[σ2]⟩.
 Proof.
   intros Hσeq e; revert n σ1 σ2 Hσeq.
@@ -130,7 +127,7 @@ Proof.
   - now rewrite IHe1, IHe2.
 Qed.
 
-Theorem rename_subst {m n o} (ρ : ren m n) (σ : sub n o) :
+Theorem rename_subst {m n o} (ρ : Fin m → Fin n) (σ : Fin n → term o) :
   ∀ e, ⟨$(rename ρ e)[σ]⟩ = ⟨e[σ ∘ ρ]⟩.
 Proof.
   intros e; revert n o ρ σ. induction e as [m|m|m]; intros; cbn.
@@ -140,7 +137,7 @@ Proof.
   - now f_equal.
 Qed.
 
-Theorem subst_rename {m n o} (σ : sub m n) (ρ : ren n o) :
+Theorem subst_rename {m n o} (σ : Fin m → term n) (ρ : Fin n → Fin o) :
   ∀ e, rename ρ ⟨e[σ]⟩ = ⟨e[λ x, rename ρ (σ x)]⟩.
 Proof.
   intros e; revert n o σ ρ. induction e as [m|m|m]; intros; cbn.
@@ -150,7 +147,7 @@ Proof.
   - now f_equal.
 Qed.
 
-Theorem subst_subst {m n o} (σ1 : sub m n) (σ2 : sub n o) :
+Theorem subst_subst {m n o} (σ1 : Fin m → term n) (σ2 : Fin n → term o) :
   ∀ e, ⟨e[σ1][σ2]⟩ = ⟨e[λ x, ⟨$(σ1 x)[σ2]⟩]⟩.
 Proof.
   intros e; revert n o σ1 σ2. induction e; intros; cbn.
@@ -160,7 +157,7 @@ Proof.
   - now f_equal.
 Qed.
 
-Definition scons {m n} (e : term n) (σ : sub m n) : sub (S m) n :=
+Definition scons {m n} (e : term n) (σ : Fin m → term n) : Fin (S m) → term n :=
   λ x, match x with
   | incZ => e
   | incS x' => σ x'
@@ -185,7 +182,7 @@ Inductive beta {n} : relation (term n) :=
     ⟨(λ#e1) e2⟩ ▹ᵦ contract e1 e2
 where "e ▹ᵦ e'" := (beta e e').
 
-Theorem contract_subst {m n} : ∀ (e1 : term (S m)) (e2 : term m) (σ : sub m n),
+Theorem contract_subst {m n} : ∀ (e1 : term (S m)) (e2 : term m) (σ : Fin m → term n),
   ⟨$(contract e1 e2)[σ]⟩ = contract ⟨e1[⇑σ]⟩ ⟨e2[σ]⟩.
 Proof.
   intros. unfold contract. rewrite !subst_subst. apply subst_ext.
@@ -229,7 +226,7 @@ Proof.
 Qed.
 
 Instance subst_betas_Proper {m n} :
-  ∀ σ : sub m n, Proper (betas ==> betas) (subst σ).
+  ∀ σ : Fin m → term n, Proper (betas ==> betas) (subst σ).
 Proof.
   intros σ e e' Hbeta. induction Hbeta; intros.
   - reflexivity.
@@ -291,7 +288,7 @@ Proof.
   - now apply par_app.
 Qed.
 
-Theorem rename_contract {n m} : ∀ {ρ : ren n m} {e1 e2},
+Theorem rename_contract {n m} : ∀ {ρ : Fin n → Fin m} {e1 e2},
   rename ρ (contract e1 e2) = contract (rename (ext ρ) e1) (rename ρ e2).
 Proof.
   intros. unfold contract.
@@ -299,7 +296,7 @@ Proof.
   intros [|x]; reflexivity.
 Qed.
 
-Theorem rename_par_Proper {n m} : ∀ {ρ : ren n m},
+Theorem rename_par_Proper {n m} : ∀ {ρ : Fin n → Fin m},
   Proper (par ==> par) (rename ρ).
 Proof.
   intros ρ e1 e2 H; revert m ρ.
@@ -310,7 +307,7 @@ Proof.
   - rewrite rename_contract. now apply par_red.
 Qed.
 
-Theorem subst_contract {n m} : ∀ {σ : sub n m} {e1 e2},
+Theorem subst_contract {n m} : ∀ {σ : Fin n → term m} {e1 e2},
   ⟨$(contract e1 e2)[σ]⟩ = contract ⟨e1[⇑σ]⟩ ⟨e2[σ]⟩.
 Proof.
   intros. unfold contract.
@@ -426,7 +423,7 @@ Proof.
       * apply IHbetas.
 Qed.
 
-Theorem rename_beta_Proper {n m} : ∀ {ρ : ren n m},
+Theorem rename_beta_Proper {n m} : ∀ {ρ : Fin n → Fin m},
   Proper (beta ==> beta) (rename ρ).
 Proof.
   intros ρ e e' H. revert m ρ. induction H; intros; cbn.
@@ -436,7 +433,7 @@ Proof.
   - rewrite rename_contract. now apply beta_red.
 Qed.
 
-Theorem rename_betas_Proper {n m} : ∀ {ρ : ren n m},
+Theorem rename_betas_Proper {n m} : ∀ {ρ : Fin n → Fin m},
   Proper (betas ==> betas) (rename ρ).
 Proof.
   intros ρ e e' H; revert m ρ. induction H; intros; cbn.
@@ -446,7 +443,7 @@ Proof.
     + now apply IHbetas.
 Qed.
 
-Theorem betas_subst {n m} : ∀ {σ1 σ2 : sub n m} {e},
+Theorem betas_subst {n m} : ∀ {σ1 σ2 : Fin n → term m} {e},
   (∀ x, σ1 x ▹ᵦ* σ2 x) → ⟨e[σ1]⟩ ▹ᵦ* ⟨e[σ2]⟩.
 Proof.
   intros. revert m σ1 σ2 H. induction e; intros; cbn.
@@ -523,15 +520,6 @@ Proof.
   - now exists e1, e2.
 Qed.
 
-Theorem value_dec {n} (e : term n) :
-  value e ∨ ∃ e1 e2, e = ⟨e1 e2⟩.
-Proof.
-  destruct e.
-  - left. constructor.
-  - left. constructor.
-  - right. apply not_value_inv. intros H. inversion H.
-Qed.
-
 Reserved Notation "e ▹ᵥ e'" (at level 70, no associativity).
 Inductive cbv {n} : relation (term n) :=
 | cbv_l {e1 e1' e2} :
@@ -597,8 +585,6 @@ Proof.
         now rewrite IH.
     + now destruct Hv.
 Qed.
-
-Variant stuck := Stuck.
 
 Definition cbv_eval {n} : term n → Delay.t (term n) :=
   Delay.iter (
@@ -666,12 +652,6 @@ Proof.
   - apply cbvs_step with ⟨v1 e'⟩.
     + apply (cbv_r Hv), H.
     + assumption.
-Qed.
-
-Theorem value_stuck {n} {v x : term n} :
-  value v → ¬v ▹ᵥ x.
-Proof.
-  intros Hv H. inversion H; subst; inversion Hv.
 Qed.
 
 Theorem bigstep_app_inv {n} {e1 e2 v : term n} :
